@@ -1,0 +1,27 @@
+# secrets - never upload these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# data that the pipeline makes while running
+inbox/*.csv
+inbox/collected/
+staging/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# editors and os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# logs
+*.log

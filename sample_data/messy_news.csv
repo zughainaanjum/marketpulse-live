@@ -1,0 +1,9 @@
+published_at,headline,summary,publisher,url
+2026-11-20T09:00:00+00:00,Gold price climbs as dollar weakens (messy demo),Duplicate row test.,Class demo,https://example.com/gold-1
+2026-11-20T09:00:00+00:00,Gold price climbs as dollar weakens (messy demo),Same headline again: must be removed as a duplicate.,Class demo,https://example.com/gold-1
+2026-11-20T09:05:00+00:00,  Bitcoin   &amp; Ethereum rise   after ETF news (messy demo)  ,HTML code and extra spaces: cleaned to normal text.,Class demo,
+,Inflation report delayed by one week (messy demo),Missing date: rejected by Pydantic.,Class demo,
+2026-11-20T09:10:00+00:00,Tiny,Headline too short: rejected.,Class demo,
+2026-11-20T09:15:00+00:00,Chip makers expand factories in Asia (messy demo),Bad link (no http): rejected.,Class demo,www.example.com/chips
+not-a-date,Central bank holds rates steady (messy demo),Date in a wrong format: rejected.,Class demo,
+2026-11-20T09:20:00+00:00,Local team wins cricket match (messy demo),Not one of our 5 topics: dropped.,Class demo,

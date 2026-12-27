@@ -1,0 +1,24 @@
+groups:
+  - name: marketpulse
+    rules:
+      - alert: WorkerDown
+        # a stopped worker disappears from docker dns, so "up == 0" never shows.
+        # instead: fewer than 4 workers answering, or none at all
+        expr: count(up{job="worker"} == 1) < 4 or absent(up{job="worker"} == 1)
+        for: 30s
+        annotations: {summary: "less than 4 workers are running"}
+
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 30s
+        annotations: {summary: "the api is not answering"}
+
+      - alert: QueueBacklog
+        expr: sum(rabbitmq_queue_messages_ready{queue="batches.raw"}) > 20
+        for: 2m
+        annotations: {summary: "more than 20 batches waiting"}
+
+      - alert: DeadLetterGrowing
+        expr: sum(rabbitmq_queue_messages{queue="batches.dead"}) > 0
+        for: 0s
+        annotations: {summary: "a batch is in the dead-letter queue"}

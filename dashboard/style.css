@@ -1,0 +1,98 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f2f4f7;
+  color: #222;
+}
+
+header {
+  background: #1f3b5a;
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+header h1 { margin: 0; font-size: 22px; }
+header .small { color: #c9d6e3; }
+
+main { max-width: 1100px; margin: auto; padding: 10px 20px 30px; }
+h2 { font-size: 16px; margin: 16px 0 8px; }
+.small { font-size: 12px; color: #666; }
+
+.status { display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.on { background: limegreen; }
+.dot.off { background: red; }
+.dot.paused { background: orange; }
+
+button {
+  border: 1px solid #aaa;
+  background: white;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+button.active { background: #1f3b5a; color: white; }
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.box {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.box b { font-size: 22px; }
+.box.alert { border: 2px solid red; }
+
+.up { color: green; }
+.down { color: red; }
+
+.panel {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 16px;
+}
+.two-cols { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+svg { width: 100%; height: auto; }
+svg text { font-size: 11px; fill: #666; }
+.limit { stroke: red; stroke-dasharray: 5 5; }
+.zero { stroke: #ccc; }
+
+#alerts { list-style: none; padding: 0; margin: 0; max-height: 280px; overflow-y: auto; font-size: 13px; }
+#alerts li { padding: 4px 0; border-bottom: 1px solid #eee; }
+
+#news { list-style: none; padding: 0; }
+#news li { padding: 6px 0; border-bottom: 1px solid #eee; }
+#news a { color: #222; font-weight: bold; text-decoration: none; }
+.tag {
+  background: #1f3b5a;
+  color: white;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px; border-bottom: 1px solid #eee; }
+td.done { color: green; }
+td.failed { color: red; }
+td.pending, td.processing { color: orange; }
+
+/* phone screens */
+@media (max-width: 700px) {
+  .two-cols { grid-template-columns: 1fr; }
+  table { font-size: 11px; }
+}

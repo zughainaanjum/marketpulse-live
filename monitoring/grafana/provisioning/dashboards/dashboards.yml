@@ -1,0 +1,8 @@
+# load dashboards from this folder when grafana starts
+apiVersion: 1
+providers:
+  - name: marketpulse
+    folder: MarketPulse
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

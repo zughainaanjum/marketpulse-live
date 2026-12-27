@@ -1,0 +1,9 @@
+# connects grafana to prometheus by itself (same as the lab's grafana/datasource.yml)
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    isDefault: true

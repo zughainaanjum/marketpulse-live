@@ -1,0 +1,156 @@
+# MarketPulse Live - one file starts all 13 containers
+#
+# start everything:      docker compose up -d --build
+# see them + health:     docker compose ps
+# change no. of workers: docker compose up -d --scale worker=2
+# stop + remove all:     docker compose down     (your files and the database volume stay)
+#
+# all containers share one network, so they reach each other by service name
+# (rabbitmq, postgres, redis, prometheus ...), like "rabbitmq" and "hello-app" in the lab.
+#
+# images we build from our own Dockerfile: ingestor, worker, api
+# ready-made images pulled from Docker Hub: rabbitmq, postgres, redis, nginx,
+#                                           pushgateway, prometheus, grafana
+
+services:
+
+  rabbitmq:
+    image: rabbitmq:4.4-management    # same image as the lab. management = web ui on 15672
+                                      # metrics are built in on port 15692 (no extra library)
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"                   # the broker (pika connects here)
+      - "15672:15672"                 # web ui (guest / guest)
+    healthcheck:
+      test: rabbitmq-diagnostics -q check_port_connectivity
+      interval: 10s
+      retries: 5
+      start_period: 30s               # rabbitmq needs some seconds to wake up
+    restart: always
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: marketpulse
+      POSTGRES_USER: marketpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketpulse}   # from .env
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro   # makes the tables on first start
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"         # only this laptop can reach the database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketpulse -d marketpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: always
+
+  ingestor:
+    build: ./ingestor
+    container_name: ingestor
+    environment:
+      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}               # from .env, never written in code
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketpulse}
+    volumes:
+      - staging:/staging            # raw files
+      - ./inbox:/inbox              # put csv files here
+      - ./sample_data:/sample_data:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: always
+
+  worker:
+    build: ./worker
+    # no container_name here: there are 4 copies and every container needs its own name,
+    # so compose names them marketpulse-live-worker-1 ... -4
+    init: true                      # so the container really stops (and restarts) if worker.py crashes
+    environment:
+      WORK_DELAY_SECONDS: "2"       # slows each batch a bit so scaling is easy to see in the demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketpulse}
+    volumes:
+      - staging:/staging            # same staging volume as the ingestor
+    deploy:
+      replicas: 4
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  api:
+    build: ./api
+    container_name: api
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketpulse}
+    ports:
+      - "8000:8000"                 # localhost:8000/metrics, /api/summary, /ws
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  dashboard:
+    image: nginx:1.27-alpine
+    container_name: dashboard
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+      - ./dashboard/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+    restart: always
+
+  pushgateway:                      # the ingestor pushes its numbers here (it stops after each run)
+    image: prom/pushgateway:v1.11.1
+    container_name: pushgateway
+    restart: always
+
+  prometheus:
+    image: prom/prometheus:v3.5.0     # same version as the lab
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    ports:
+      - "9090:9090"
+    restart: always
+
+  grafana:
+    image: grafana/grafana:12.1.0     # same version as the lab. login admin / admin
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/pipeline_health.json
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: always
+
+volumes:
+  pgdata:
+  staging:
